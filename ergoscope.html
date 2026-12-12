@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERGOSCOPE — Frontier AI Labour Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0d0d0d;--mid:#5b5b5b;--faint:#8e8e8e;--line:#e8e8e8;--bg:#fff;--panel:#fafafa;--bar-h:34px;--r:6px;--green:#1f6b34}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 28px 96px}
+  h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+  h1{font-size:42px;line-height:1.08}
+  h2{font-size:24px;margin:0 0 4px}
+  h3{font-size:16px;margin:30px 0 12px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--faint);font-weight:600;margin-bottom:14px}
+  .subline{color:var(--mid);font-size:15px;margin-top:12px}
+  .stamp{color:var(--faint);font-size:13px;margin-top:6px}
+  .stamp b{color:var(--ink);font-weight:600}
+
+  /* filter bar. Pills show their own state, so what is filtered is legible
+     without opening anything, and nothing hides behind a collapsed select. */
+  .filters{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:26px;position:relative}
+  .fpill{font:inherit;font-size:13.5px;padding:7px 13px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);display:inline-flex;gap:7px;align-items:center}
+  .fpill:hover{border-color:#cfcfcf}
+  .fpill.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500}
+  .fpill .cnt{font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums}
+  .fpill .car{font-size:10px;opacity:.6}
+  .fclear{font:inherit;font-size:13px;background:none;border:0;color:var(--mid);cursor:pointer;text-decoration:underline}
+  .fmenu{position:absolute;z-index:40;top:100%;margin-top:7px;background:#fff;border:1px solid var(--line);
+    border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.11);padding:9px;min-width:236px;max-height:330px;overflow:auto}
+  .fmenu label{display:flex;gap:9px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13.5px}
+  .fmenu label:hover{background:#f6f6f6}
+  .fmenu .n{margin-left:auto;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+  .fsum{margin-top:12px;font-size:13px;color:var(--mid)}
+
+  /* panels: stacked, always visible, counts on the header. One expands at a
+     time because two full indexes would collide on #hero and #app. */
+  .pnl{border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
+  .pnl.exp{border-color:var(--ink)}
+  .phead{display:flex;align-items:center;gap:14px;padding:17px 20px;cursor:pointer;background:#fff;
+    width:100%;border:0;font:inherit;text-align:left}
+  .phead:hover{background:#fbfbfb}
+  .phead .car{color:var(--faint);font-size:12px;width:12px}
+  .phead h2{font-size:19px;flex:1}
+  .phead .pn{font-family:'Source Serif 4',Georgia,serif;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+  .phead .pm{font-size:12.5px;color:var(--faint);min-width:104px;text-align:right}
+  .pbody{padding:0 20px 26px;border-top:1px solid var(--line)}
+  .pbody .tabs{margin-top:24px}
+  .pempty{padding:15px 20px;font-size:13px;color:var(--faint);border-top:1px solid var(--line)}
+  .views{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+  .views button{font:inherit;font-size:13px;padding:8px 15px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;opacity:.6}
+  .views button.on{opacity:1;border-color:currentColor;font-weight:600}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+  .tab{border:1px solid var(--line);border-radius:12px;padding:20px 22px;cursor:pointer;background:#fff;text-align:left;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+  .tab:hover{border-color:#cfcfcf}
+  .tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .tab .v{font-family:'Source Serif 4',Georgia,serif;font-size:31px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  .tab .l{font-size:13px;color:var(--mid);margin-top:9px}
+  .tab[aria-selected="true"] .l{color:var(--ink)}
+
+  section{margin-top:60px}
+  .shead{margin-bottom:22px}
+  .shead p{color:var(--mid);font-size:14px;margin:5px 0 0;max-width:68ch}
+
+  .row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:14px;margin-bottom:9px}
+  .lbl{font-size:13.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track{position:relative;height:var(--bar-h)}
+  .bar{height:100%;border-radius:var(--r);display:flex;align-items:center;justify-content:flex-end;padding-right:11px;color:#fff;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;transition:width .45s cubic-bezier(.22,1,.36,1);min-width:46px}
+  .bar.clickable{cursor:pointer}
+  .bar.clickable:hover{filter:brightness(1.12)}
+  .chart{position:relative}
+  .grid{position:absolute;inset:0;pointer-events:none}
+  .grid span{position:absolute;top:0;bottom:0;border-left:1px dashed #ededed}
+  .rows{position:relative;z-index:1}
+  .nodata{font-size:12.5px;color:var(--faint);font-style:italic;line-height:var(--bar-h)}
+
+  table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 8px;text-align:right}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}
+  thead th{color:var(--mid);font-weight:500;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+  tbody tr:not(:last-child) td{border-bottom:1px solid #f4f4f4}
+  .cell{display:inline-block;min-width:34px;padding:4px 7px;border-radius:4px;font-weight:500}
+  .zero{color:#c9c9c9}
+  .jid{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--faint)}
+  .muted{color:var(--faint)}
+
+  /* stacked monthly columns */
+  .months{display:flex;align-items:flex-end;gap:3px;height:180px;border-bottom:1px solid var(--line);padding-top:8px}
+  .mcol{flex:1;display:flex;flex-direction:column-reverse;min-height:1px}
+  .mseg{width:100%}
+  .mcol .mseg:last-child{border-radius:3px 3px 0 0}
+  .mlabels{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:7px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;font-size:12.5px;color:var(--mid)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+  /* discrete experience distribution */
+  .dist{display:flex;align-items:flex-end;gap:5px;height:140px;border-bottom:1px solid var(--line);padding-top:8px}
+  .dist .d{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+  .dist .d span{position:absolute;top:-19px;left:0;right:0;text-align:center;font-size:11px;color:var(--mid);font-variant-numeric:tabular-nums}
+  .distx{display:flex;gap:5px;margin-top:7px}
+  .distx div{flex:1;text-align:center;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+  .panel{margin-top:20px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:20px 22px;display:none}
+  .panel.open{display:block}
+  .panel .close{float:right;cursor:pointer;color:var(--faint);font-size:13px;border:0;background:none;font-family:inherit}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:16px;margin-bottom:16px}
+  .kv span{display:block;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+  .kv b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* analyst output */
+  .note{border-left:2px solid var(--ink);padding:2px 0 2px 15px;margin:18px 0 0;font-size:14.5px;line-height:1.5;max-width:70ch}
+  .note b{font-weight:600}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:16px;margin-top:22px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:19px 20px;font-size:14px;line-height:1.5;color:var(--ink)}
+  .card .n{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:9px}
+
+  details{margin-top:68px;border-top:1px solid var(--line);padding-top:20px}
+  summary{cursor:pointer;font-size:14px;color:var(--mid);font-weight:500;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:'+ ';color:var(--faint)}
+  details[open] summary::before{content:'– '}
+  details p{font-size:14px;color:var(--mid);max-width:72ch}
+  footer{margin-top:36px;font-size:12.5px;color:var(--faint)}
+  .loading{padding:80px 0;text-align:center;color:var(--faint)}
+  .err{padding:20px;border:1px solid #e5b8b8;background:#fdf6f6;border-radius:8px;color:#8a2b2b}
+  @media (max-width:720px){
+    .wrap{padding:36px 18px 72px} h1{font-size:30px}
+    .tabs{grid-template-columns:repeat(2,1fr);gap:12px}
+    .row{grid-template-columns:104px 1fr;gap:10px} .lbl{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">ERGOSCOPE</div>
+  <h1>Frontier AI Labour Index</h1>
+  <div class="subline" id="subline"></div>
+  <div class="stamp" id="stamp"></div>
+  <div class="filters" id="filters"></div>
+  <div class="fsum" id="fsum"></div>
+  <div class="views" id="views"></div>
+  <div id="panels"><div class="loading">Reading the boards…</div></div>
+  <details><summary>How this is measured</summary><p id="method"></p></details>
+  <footer>ERGOSCOPE · from the Greek <i>ergon</i>, work, and <i>skopein</i>, to observe.</footer>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// THE ONE RULE: no number on this page is written by hand, and no sentence
+// asserts a fact the data does not currently support. Section copy is generated
+// from run state, so a line that is true on the first run stays true on the
+// fiftieth. audit_rules.js recomputes everything and blocks publish on mismatch.
+// ---------------------------------------------------------------------------
+const SB=(window.ERGO_CONFIG||{}).supabaseUrl||'';
+const KEY=(window.ERGO_CONFIG||{}).supabaseKey||'';
+const COLOR={'OpenAI':'#0D0D0D','Anthropic':'#CC785C','Google AI':'#4285F4','Scale AI':'#86B737','xAI':'#736CD3','Cohere':'#EB3568','Perplexity':'#20808D','Meta AI':'#0064E0','Microsoft AI':'#00A4EF','Amazon AI':'#FF9900'};
+const FN={SWE:'Software Engineering',HW:'Hardware & Datacentre',COM:'Sales & Marketing',RES:'Research',CORP:'Legal, Finance & Ops',UNC:'Other',PD:'Product & Design',SAF:'AI Safety',DAT:'Data & Analytics'};
+const STATES=['CA','NY','WA','DC','TX'];
+const AGES=[{k:'d7',l:'Posted this week',max:7},{k:'d30',l:'8 to 30 days',max:30},{k:'d90',l:'31 to 90 days',max:90},{k:'older',l:'Older than 90 days',max:1e9}];
+const PAY_GATE=90, MIN_N=5, MIN_MEDIAN_N=10, TREND_MONTHS=24;
+
+// ---------------------------------------------------------------------------
+// Data is a bundled SNAPSHOT, not a live query.
+//
+// A free Supabase project pauses after 7 days idle. Portfolio traffic is bursty
+// by nature - a visitor arrives once, weeks apart - which is exactly the profile
+// that guarantees a paused project, and a paused project renders this page blank
+// with no error at all. The twice-weekly collector still runs; only delivery
+// changed. Regenerate with `node export-snapshot.mjs`.
+//
+// ?live=1 restores the original direct-from-Postgres path for development.
+// ---------------------------------------------------------------------------
+const LIVE=new URLSearchParams(location.search).has('live');
+let _snapP=null;
+const snapshot=()=>_snapP||=fetch('snapshot.json',{cache:'no-cache'})
+  .then(r=>{if(!r.ok)throw new Error('snapshot.json '+r.status);return r.json();});
+
+// Maps a PostgREST path to the key export-snapshot.mjs stored that exact query
+// under, so neither this page nor audit_rules.js re-implements PostgREST.
+const SNAP_KEY=q=>
+  q.startsWith('role_snapshot')?'role_snapshot':
+  q.startsWith('finding')?'finding':
+  q.startsWith('run_status')?'run_status':
+  q.startsWith('data_availability')?'data_availability':
+  q.startsWith('panel_member')?'panel_member':
+  q.startsWith('run_panel')?'run_panel':
+  q.startsWith('panel')?'panel':null;
+
+async function sbFetch(url,opts){
+  if(LIVE) return fetch(url,opts);
+  const q=String(url).split('/rest/v1/')[1]||'';
+  const key=SNAP_KEY(q), s=await snapshot();
+  let rows=key?s[key]:null;
+  // role_snapshot is the only paginated read. The snapshot holds it whole, so
+  // serve everything at offset 0 and an empty page after, which ends the loop.
+  if(key==='role_snapshot'){
+    const off=Number(new URLSearchParams(q.split('?')[1]||'').get('offset')||0);
+    rows=off===0?rows:[];
+  }
+  return {ok:rows!=null,status:rows!=null?200:404,json:async()=>rows??[]};
+}
+// audit_rules.js recomputes from the SAME raw rows. That is the point: it checks
+// the page's arithmetic and the analyst's claims, not the integrity of the file.
+window.ERGO_SNAPSHOT={snapshot,sbFetch,LIVE};
+
+const $=s=>document.querySelector(s);
+const fmt=n=>n.toLocaleString('en-US');
+const pay=n=>n==null?'—':'$'+Math.round(n/1000)+'K';
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+const median=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),h=(s.length-1)/2;return (s[Math.floor(h)]+s[Math.ceil(h)])/2;};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plural=(n,one,many)=>n===1?one:many;
+
+async function fetchAll(){
+  const out=[];
+  for(let off=0;;off+=1000){
+    const r=await sbFetch(SB+'/rest/v1/role_snapshot?select=*&offset='+off+'&limit=1000',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    if(!r.ok) throw new Error('Supabase '+r.status);
+    const b=await r.json(); out.push(...b);
+    if(b.length<1000) break;
+  }
+  return out;
+}
+// Written by the analyst agent, which sees only aggregates and cannot fetch.
+// Each row carries the raw figures its sentence depends on, so audit_rules.js
+// recomputes them from role_snapshot and drops anything that fails to reconcile.
+async function fetchFindings(){
+  const r=await sbFetch(SB+'/rest/v1/finding?select=*&order=section.asc,ord.asc',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+  return r.ok ? r.json() : [];
+}
+// A run is invisible until it marks itself complete. A collection that crashed, or ran
+// without a working browser, leaves rows behind but never completes, so it can neither
+// be displayed nor used as the previous run in a comparison.
+async function fetchCompleteRuns(){
+  const r=await sbFetch(SB+"/rest/v1/run_status?select=run_date&status=eq.complete",{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+  return r.ok ? (await r.json()).map(x=>x.run_date) : null;
+}
+
+// A panel is a LENS over rows, never an owner of them. Selecting one filters;
+// it never changes what was collected. Membership resolves to company display
+// names because role_snapshot.company stores "Google AI", not a slug.
+// Counts only. Lets the page tell whether a view has anything to show without
+// being able to read the underlying rows, which matters for role_holder.
+async function fetchAvailability(){
+  const r=await sbFetch(SB+'/rest/v1/data_availability?select=*',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+  if(!r.ok) return {role_holders:0,terms:0};
+  const b=await r.json(); return b[0]||{role_holders:0,terms:0};
+}
+
+async function fetchPanels(){
+  const g=async q=>{const r=await sbFetch(SB+'/rest/v1/'+q,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    return r.ok?r.json():[];};
+  const [panels,members,runPanels]=await Promise.all([
+    g('panel?select=slug,name,description&archived=is.false&order=slug'),
+    g('panel_member?select=panel_slug,company(name)'),
+    g('run_panel?select=run_date,panel_slug,n_roles,status')
+  ]);
+  const byPanel={};
+  for(const m of members){
+    if(!m.company) continue;
+    (byPanel[m.panel_slug]=byPanel[m.panel_slug]||new Set()).add(m.company.name);
+  }
+  return {panels,byPanel,runPanels};
+}
+
+function aggregate(rows,findings,completeRuns,sel,P){
+  // Only completed runs are eligible. If run_status is unreachable, fall back to every
+  // run present rather than showing nothing, and say so in the stamp.
+  const gated=completeRuns&&completeRuns.length;
+  if(gated){const ok=new Set(completeRuns); rows=rows.filter(r=>ok.has(r.run_date));}
+
+  // The panel filter is applied BEFORE the run is chosen, so that a panel with
+  // no rows in the newest run falls back to the newest run it does have rather
+  // than rendering an empty page.
+  const panel=(sel&&sel.panel)||null;
+  const members=panel&&P&&P.byPanel[panel];
+  if(members) rows=rows.filter(r=>members.has(r.company));
+
+  const runs=[...new Set(rows.map(r=>r.run_date))].sort();
+  const runDate=(sel&&sel.runDate&&runs.includes(sel.runDate))
+    ? sel.runDate
+    : rows.reduce((a,r)=>r.run_date>a?r.run_date:a,'');
+
+  // A reading is bound to the run it was drawn from AND to the panel it was
+  // computed on. Without the panel test a claim derived from the applied panel
+  // would render under frontier, against numbers that never produced it.
+  const notes={};
+  for(const f of (findings||[])){
+    if(f.run_date!==runDate) continue;
+    if(panel && f.panel_slug && f.panel_slug!==panel) continue;
+    (notes[f.section]=notes[f.section]||[]).push(f);
+  }
+  const prevRun=runs.length>1?runs[runs.indexOf(runDate)-1]||null:null;
+  const cur=rows.filter(r=>r.run_date===runDate);
+
+  let added=null,closed=null,prevBy=null,prevTotal=null;
+  if(prevRun){
+    const prev=rows.filter(r=>r.run_date===prevRun);
+    const pk=new Set(prev.map(r=>r.company+'|'+r.ats_job_id));
+    const ck=new Set(cur.map(r=>r.company+'|'+r.ats_job_id));
+    added=cur.filter(r=>!pk.has(r.company+'|'+r.ats_job_id));
+    closed=prev.filter(r=>!ck.has(r.company+'|'+r.ats_job_id));
+    // Counts at the previous run, for the side-by-side comparison.
+    prevBy={}; for(const r of prev) prevBy[r.company]=(prevBy[r.company]||0)+1;
+    prevTotal=prev.length;
+  }
+
+  const companies={};
+  for(const r of cur){
+    const c=companies[r.company]||(companies[r.company]={name:r.company,n:0,sal:[],kn:{},states:{},remote:0,exp:[],dated:0});
+    c.n++;
+    if(r.salary_lo!=null) c.sal.push((r.salary_lo+r.salary_hi)/2);
+    if(r.min_experience_years!=null) c.exp.push(r.min_experience_years);
+    c.kn[r.function]=(c.kn[r.function]||0)+1;
+    if(r.is_remote) c.remote++;
+    if(r.posted_date) c.dated++;
+    for(const s of (r.states||[])) c.states[s]=(c.states[s]||0)+1;
+  }
+  for(const k in companies){
+    const c=companies[k];
+    c.coverage=c.n?100*c.sal.length/c.n:0;
+    c.gate=c.coverage>=PAY_GATE;
+    c.pay=(c.gate&&c.sal.length>=MIN_N)?median(c.sal):null;
+    c.ca=c.states.CA||0; c.swe=c.kn.SWE||0;
+    c.expMedian=c.exp.length>=MIN_MEDIAN_N?median(c.exp):null;
+  }
+
+  const today=new Date(runDate+'T00:00:00Z');
+  const daysAgo=r=>r.posted_date?Math.floor((today-new Date(r.posted_date+'T00:00:00Z'))/864e5):null;
+  const ageKey=d=>d<=7?'d7':d<=30?'d30':d<=90?'d90':'older';
+
+  const fnAll={},fnPay={},fnExp={},fnAge={},fnDays={},fnNewest={},fnOldest={};
+  for(const r of cur){
+    const f=r.function;
+    fnAll[f]=(fnAll[f]||0)+1;
+    if(r.salary_lo!=null&&companies[r.company].gate)(fnPay[f]=fnPay[f]||[]).push((r.salary_lo+r.salary_hi)/2);
+    if(r.min_experience_years!=null)(fnExp[f]=fnExp[f]||[]).push(r.min_experience_years);
+    if(r.posted_date){
+      const d=daysAgo(r);
+      (fnDays[f]=fnDays[f]||[]).push(d);
+      fnAge[f]=fnAge[f]||{d7:0,d30:0,d90:0,older:0};
+      fnAge[f][ageKey(d)]++;
+      if(!fnNewest[f]||r.posted_date>fnNewest[f])fnNewest[f]=r.posted_date;
+      if(!fnOldest[f]||r.posted_date<fnOldest[f])fnOldest[f]=r.posted_date;
+    }
+  }
+  const fnMedian={},fnExpMedian={},fnMedDays={};
+  for(const k in FN){
+    fnMedian[k]=(fnPay[k]&&fnPay[k].length>=MIN_N)?median(fnPay[k]):null;
+    fnExpMedian[k]=(fnExp[k]&&fnExp[k].length>=MIN_MEDIAN_N)?median(fnExp[k]):null;
+    fnMedDays[k]=(fnDays[k]&&fnDays[k].length>=MIN_MEDIAN_N)?median(fnDays[k]):null;
+  }
+
+  const geo={}; for(const s of STATES) geo[s]=cur.filter(r=>(r.states||[]).includes(s)).length;
+
+  const dated=cur.filter(r=>r.posted_date);
+  const buckets={d7:0,d30:0,d90:0,older:0};
+  for(const r of dated) buckets[ageKey(daysAgo(r))]++;
+
+  // monthly, per company
+  const byMonth={},monthTotals={};
+  for(const r of dated){
+    const m=r.posted_date.slice(0,7);
+    (byMonth[m]=byMonth[m]||{})[r.company]=((byMonth[m]||{})[r.company]||0)+1;
+    monthTotals[m]=(monthTotals[m]||0)+1;
+  }
+  const months=Object.keys(monthTotals).sort();
+
+  const oldest=dated.slice().sort((a,b)=>a.posted_date.localeCompare(b.posted_date)).slice(0,8);
+
+  // true experience distribution: the values employers actually state
+  const expVals=cur.filter(r=>r.min_experience_years!=null).map(r=>r.min_experience_years);
+  const expDist={};
+  for(const v of expVals) expDist[v]=(expDist[v]||0)+1;
+  const expKeys=Object.keys(expDist).map(Number).sort((a,b)=>a-b);
+  const expCos=Object.keys(companies).filter(k=>companies[k].exp.length>0);
+  const expMissingCos=Object.keys(companies).filter(k=>companies[k].exp.length===0);
+
+  const allSal=cur.filter(r=>r.salary_lo!=null&&companies[r.company].gate).map(r=>(r.salary_lo+r.salary_hi)/2);
+
+  return {runDate,runs,prevRun,panel,added,closed,prevBy,prevTotal,rows:cur,companies,total:cur.length,
+    fnAll,fnMedian,fnExpMedian,fnMedDays,fnAge,fnNewest,fnOldest,geo,
+    remote:cur.filter(r=>r.is_remote).length,
+    salaried:allSal.length,medianAll:median(allSal),
+    ca:geo.CA,swe:fnAll.SWE||0,
+    dated:dated.length,buckets,byMonth,monthTotals,months,oldest,
+    expVals,expDist,expKeys,expCos,expMissingCos,expMedianAll:median(expVals),
+    notes,findings:findings||[],
+    daysAgo};
+}
+
+// One analyst reading, printed under the chart it belongs to.
+function note(section){
+  const list=(A.notes&&A.notes[section])||[];
+  return list.map(f=>'<p class="note">'+esc(f.claim)+'</p>').join('');
+}
+
+function gridlines(n){n=n||4;let h='<div class="grid">';for(let i=1;i<=n;i++)h+='<span style="left:'+(i/n*100)+'%"></span>';return h+'</div>';}
+function barChart(items,o){
+  o=o||{};
+  const max=Math.max.apply(null,items.map(i=>i.v||0).concat([1]));
+  let h='<div class="chart">'+gridlines()+'<div class="rows">';
+  for(const it of items){
+    if(it.v==null){h+='<div class="row"><div class="lbl">'+esc(it.k)+'</div><div class="track"><div class="nodata">'+(it.note||'not published')+'</div></div></div>';continue;}
+    h+='<div class="row"><div class="lbl">'+esc(it.k)+'</div><div class="track">'+
+       '<div class="bar'+(o.clickable?' clickable':'')+'" data-key="'+esc(it.key||it.k)+'" style="width:'+Math.max(3,it.v/max*100)+'%;background:'+(o.color?o.color(it):'#0D0D0D')+'">'+
+       (o.fmtVal||fmt)(it.v)+'</div></div></div>';
+  }
+  return h+'</div></div>';
+}
+function heat(v,max,base){
+  if(!v) return '<span class="cell zero">0</span>';
+  return '<span class="cell" style="background:'+base+Math.round((0.10+0.75*(v/max))*255).toString(16).padStart(2,'0')+'">'+fmt(v)+'</span>';
+}
+
+let A=null, activeTab='roles';
+const TABS=[
+  {id:'roles',label:'Open roles',           val:a=>fmt(a.total),      get:c=>c.n,  fmtV:fmt, blurb:a=>'Every US opening on each organisation’s own job board.'},
+  {id:'pay',  label:'Median salary',        val:a=>pay(a.medianAll),  get:c=>c.pay,fmtV:pay, blurb:a=>'Midpoint of the published band. Shown only where an organisation publishes pay on at least '+PAY_GATE+'% of its US roles, which '+a.gateCount+' of '+Object.keys(a.companies).length+' currently do.'},
+  {id:'ca',   label:'Offer California',     val:a=>pct(a.ca,a.total), get:c=>c.ca, fmtV:fmt, blurb:a=>'Roles naming California as one of their locations. A role can name several.'},
+  {id:'swe',  label:'Software engineering', val:a=>pct(a.swe,a.total),get:c=>c.swe,fmtV:fmt, blurb:a=>'Software engineering only. Hardware and datacentre roles are counted separately.'}
+];
+
+function renderTabs(){
+  $('#tabs').innerHTML=TABS.map(t=>
+    '<button class="tab" role="tab" data-tab="'+t.id+'" aria-selected="'+(t.id===activeTab)+'">'+
+    '<div class="v">'+t.val(A)+'</div><div class="l">'+t.label+'</div></button>').join('');
+}
+function renderHero(){
+  const t=TABS.filter(x=>x.id===activeTab)[0];
+  const cs=Object.keys(A.companies).map(k=>A.companies[k]).map(c=>({k:c.name,key:c.name,v:t.get(c)}))
+    .sort((a,b)=>(b.v==null?-1:b.v)-(a.v==null?-1:a.v));
+  $('#hero').innerHTML='<div class="shead"><h2>'+t.label+' by organisation</h2><p>'+t.blurb(A)+' Select a bar for the detail.</p></div>'+
+    barChart(cs,{color:i=>COLOR[i.key]||'#0D0D0D',fmtVal:t.fmtV,clickable:true})+note(t.id)+'<div class="panel" id="drill"></div>';
+}
+
+// mount is the panel section body this index renders into. Panels are stacked
+// and only one is expanded at a time: two full indexes on screen would collide
+// on #hero and #drill and quietly render one panel's drill-down over another's.
+function render(a,mount){
+  A=a;
+  const APP=mount||'#app';
+  const cs=Object.keys(A.companies).map(k=>A.companies[k]).sort((x,y)=>y.n-x.n);
+  A.gateCount=cs.filter(c=>c.gate).length;
+
+  $('#subline').textContent=fmt(A.total)+' open roles across '+cs.length+' organisations · United States';
+  $('#stamp').innerHTML='Updated <b>'+new Date(A.runDate+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+
+    '</b> · run <b>'+A.runDate+'</b> · '+fmt(A.runs.length)+' '+plural(A.runs.length,'run','runs')+' stored · '+
+    fmt(A.dated)+' of '+fmt(A.total)+' roles carry an employer posting date';
+  renderTabs();
+
+  const fnRank=Object.keys(FN).map(k=>({k:FN[k],key:k,v:A.fnAll[k]||0})).sort((x,y)=>y.v-x.v).filter(x=>x.v>0);
+  const fnKeys=fnRank.map(f=>f.key);
+  let h='<section id="hero"></section>';
+
+  // Findings that belong to no chart.
+  const free=(A.notes&&A.notes.free)||[];
+  if(free.length){
+    h+='<section><div class="shead"><h2>What stands out</h2>'+
+       '<p>Readings drawn from this run that do not belong to any single chart. Each was checked back against the underlying roles before it was published.</p></div>'+
+       '<div class="cards">'+free.map((f,i)=>'<div class="card"><div class="n">'+String(i+1).padStart(2,'0')+'</div>'+esc(f.claim)+'</div>').join('')+'</div></section>';
+  }
+
+  // ---- 1. movement: run-over-run when it exists, posting age always --------
+  const b=A.buckets;
+  const flow = A.prevRun
+    ? '<b>'+fmt(A.added.length)+'</b> '+plural(A.added.length,'role','roles')+' opened and <b>'+fmt(A.closed.length)+
+      '</b> closed between the run on '+A.prevRun+' and this one, a net change of <b>'+(A.added.length-A.closed.length>=0?'+':'')+fmt(A.added.length-A.closed.length)+'</b>.'
+    : 'Roles opened and closed between runs need two stored runs to compare. '+fmt(A.runs.length)+' '+plural(A.runs.length,'run is','runs are')+' stored, so that comparison is not available yet and nothing is estimated in its place.';
+  h+='<section><div class="shead"><h2>What is new, and what has been sitting</h2><p>'+flow+
+     ' Posting age below is measured against each employer’s own posting date, which '+fmt(A.dated)+' of '+fmt(A.total)+' roles publish.</p></div>';
+  if(A.prevRun){
+    h+=barChart([{k:'Opened since last run',v:A.added.length},{k:'Closed since last run',v:A.closed.length}],
+       {color:i=>i.k.indexOf('Opened')===0?'#1f6b34':'#8a2b2b'})+'<h3>Posting age</h3>';
+  }
+  h+=barChart(AGES.map(g=>({k:g.l,v:b[g.k]})),{color:i=>i.k==='Posted this week'?'#1f6b34':'#0D0D0D'})+note('movement');
+
+  // ---- this run against the previous one ---------------------------------
+  if(A.prevRun){
+    const gmax=Math.max.apply(null,cs.map(c=>Math.max(c.n,(A.prevBy[c.name]||0))).concat([1]));
+    const netAll=A.total-A.prevTotal;
+    h+='<h3>This run against '+A.prevRun+'</h3>'+
+       '<p class="shead" style="margin-bottom:14px"><span class="muted" style="font-size:14px">Open roles at each run, and the change. Net '+
+       (netAll>=0?'+':'')+fmt(netAll)+' across all organisations.</span></p>'+
+       '<table><thead><tr><th class="l">Organisation</th><th>'+A.prevRun+'</th><th>'+A.runDate+'</th><th>Change</th><th>Opened</th><th>Closed</th><th class="l" style="width:34%">Then and now</th></tr></thead><tbody>';
+    for(const c of cs){
+      const was=A.prevBy[c.name]||0, now=c.n, d=now-was;
+      const op=A.added.filter(r=>r.company===c.name).length;
+      const cl=A.closed.filter(r=>r.company===c.name).length;
+      const col=COLOR[c.name]||'#0D0D0D';
+      h+='<tr><td class="l">'+esc(c.name)+'</td><td>'+fmt(was)+'</td><td><b>'+fmt(now)+'</b></td>'+
+         '<td style="color:'+(d>0?'#1f6b34':d<0?'#8a2b2b':'var(--faint)')+'">'+(d>0?'+':'')+fmt(d)+'</td>'+
+         '<td>'+fmt(op)+'</td><td>'+fmt(cl)+'</td>'+
+         '<td class="l"><div style="height:9px;border-radius:3px;background:'+col+'66;width:'+(was/gmax*100)+'%;margin-bottom:3px"></div>'+
+         '<div style="height:9px;border-radius:3px;background:'+col+';width:'+(now/gmax*100)+'%"></div></td></tr>';
+    }
+    h+='<tr><td class="l"><b>All</b></td><td><b>'+fmt(A.prevTotal)+'</b></td><td><b>'+fmt(A.total)+'</b></td>'+
+       '<td><b>'+(netAll>=0?'+':'')+fmt(netAll)+'</b></td><td><b>'+fmt(A.added.length)+'</b></td><td><b>'+fmt(A.closed.length)+'</b></td><td></td></tr>'+
+       '</tbody></table>'+note('weekly');
+  }
+
+  // ---- 2. the same cut, by function ---------------------------------------
+  const amx=Math.max.apply(null,fnKeys.reduce((acc,k)=>acc.concat(AGES.map(g=>(A.fnAge[k]||{})[g.k]||0)),[]).concat([1]));
+  h+='<h3>Posting age by function</h3>'+
+     '<p class="shead" style="margin-bottom:14px"><span class="muted" style="font-size:14px">Which parts of the org are moving now, and which have been advertising the same role for a quarter.</span></p>'+
+     '<table><thead><tr><th class="l">Function</th>'+AGES.map(g=>'<th>'+g.l+'</th>').join('')+'<th>Dated roles</th><th>Fresh share</th></tr></thead><tbody>';
+  for(const k of fnKeys){
+    const a2=A.fnAge[k]||{d7:0,d30:0,d90:0,older:0};
+    const tot=AGES.reduce((s,g)=>s+(a2[g.k]||0),0);
+    h+='<tr><td class="l">'+FN[k]+'</td>'+AGES.map(g=>'<td>'+heat(a2[g.k]||0,amx,g.k==='d7'?'#1f6b34':'#0D0D0D')+'</td>').join('')+
+       '<td>'+fmt(tot)+'</td><td>'+(tot?pct((a2.d7||0)+(a2.d30||0),tot):'—')+'</td></tr>';
+  }
+  h+='</tbody></table>';
+
+  // ---- 3. function cycle time --------------------------------------------
+  h+='<h3>How long each function sits open</h3>'+
+     '<p class="shead" style="margin-bottom:14px"><span class="muted" style="font-size:14px">Median days a currently open role in that function has been advertised. This measures the open pipeline, not time to fill, because a role that closed is no longer on the board. Suppressed below '+MIN_MEDIAN_N+' dated roles.</span></p>'+
+     '<table><thead><tr><th class="l">Function</th><th>Open roles</th><th>Median days open</th><th>Newest</th><th>Oldest</th></tr></thead><tbody>'+
+     fnKeys.map(k=>'<tr><td class="l">'+FN[k]+'</td><td>'+fmt(A.fnAll[k])+'</td>'+
+       '<td>'+(A.fnMedDays[k]==null?'<span class="muted">too few</span>':fmt(Math.round(A.fnMedDays[k])))+'</td>'+
+       '<td>'+(A.fnNewest[k]||'<span class="muted">—</span>')+'</td><td>'+(A.fnOldest[k]||'<span class="muted">—</span>')+'</td></tr>').join('')+
+     '</tbody></table>'+note('cycletime');
+
+  h+='<h3>Longest open right now</h3><table><thead><tr><th class="l">Role</th><th class="l">Organisation</th><th class="l">Function</th><th>Posted</th><th>Days</th><th class="l">Requisition ID</th></tr></thead><tbody>'+
+     A.oldest.map(r=>'<tr><td class="l">'+esc(r.title.slice(0,54))+'</td><td class="l">'+esc(r.company)+'</td><td class="l">'+(FN[r.function]||r.function)+
+       '</td><td>'+r.posted_date+'</td><td>'+fmt(A.daysAgo(r))+'</td><td class="l jid">'+esc(r.ats_job_id)+'</td></tr>').join('')+
+     '</tbody></table></section>';
+
+  // ---- 4. monthly, per company -------------------------------------------
+  const ms=A.months.slice(-TREND_MONTHS);
+  const mmax=Math.max.apply(null,ms.map(m=>A.monthTotals[m]).concat([1]));
+  const active=cs.filter(c=>ms.some(m=>(A.byMonth[m]||{})[c.name]));
+  h+='<section><div class="shead"><h2>When these roles were posted, by organisation</h2>'+
+    '<p>Currently open roles by the month they went up, last '+ms.length+' months, stacked by organisation. This is the age of the open pipeline rather than hiring volume: a role posted and filled earlier has closed and is not counted here. '+
+    (A.expMissingCos.length?'':'')+'Organisations that do not publish posting dates do not appear.</p></div>'+
+    '<div class="months">'+ms.map(m=>{
+      const row=A.byMonth[m]||{};
+      return '<div class="mcol" style="height:'+(A.monthTotals[m]/mmax*100)+'%" title="'+m+': '+fmt(A.monthTotals[m])+' roles">'+
+        active.map(c=>{const v=row[c.name]||0;return v?'<div class="mseg" style="height:'+(100*v/A.monthTotals[m])+'%;background:'+(COLOR[c.name]||'#999')+'"></div>':'';}).join('')+'</div>';
+    }).join('')+'</div>'+
+    '<div class="mlabels"><span>'+ms[0]+'</span><span>'+ms[Math.floor(ms.length/2)]+'</span><span>'+ms[ms.length-1]+'</span></div>'+
+    '<div class="legend">'+active.map(c=>'<span><i style="background:'+(COLOR[c.name]||'#999')+'"></i>'+esc(c.name)+'</span>').join('')+'</div></section>';
+
+  // ---- 5. experience actually asked for -----------------------------------
+  const emax=Math.max.apply(null,A.expKeys.map(k=>A.expDist[k]).concat([1]));
+  h+='<section><div class="shead"><h2>Years of experience asked for</h2>'+
+    '<p>The exact figure each posting states in its requirements, not a band invented here. '+fmt(A.expVals.length)+' of '+fmt(A.total)+
+    ' roles ('+pct(A.expVals.length,A.total)+') state one; the rest are silent and are excluded rather than guessed'+
+    (A.expMissingCos.length?', including all of '+A.expMissingCos.join(' and ')+', which publish no description text':'')+'. '+
+    'Median across those that state a figure is <b>'+A.expMedianAll+' years</b>.</p></div>'+
+    '<div class="dist">'+A.expKeys.map(k=>'<div class="d" style="height:'+(A.expDist[k]/emax*100)+'%"><span>'+A.expDist[k]+'</span></div>').join('')+'</div>'+
+    '<div class="distx">'+A.expKeys.map(k=>'<div>'+k+'</div>').join('')+'</div>'+
+    '<p class="muted" style="font-size:12.5px;margin-top:8px">Years of experience stated in the posting</p>'+
+    '<h3>Median years asked, by function</h3>'+
+    '<table><thead><tr><th class="l">Function</th><th>Roles stating a figure</th><th>Median years</th><th>Median pay</th></tr></thead><tbody>'+
+    fnKeys.map(k=>{const n=(A.fnExpMedian[k]!=null)?'':'';return '<tr><td class="l">'+FN[k]+'</td>'+
+      '<td>'+fmt(A.rows.filter(r=>r.function===k&&r.min_experience_years!=null).length)+'</td>'+
+      '<td>'+(A.fnExpMedian[k]==null?'<span class="muted">too few</span>':A.fnExpMedian[k])+'</td>'+
+      '<td>'+(A.fnMedian[k]==null?'<span class="muted">—</span>':pay(A.fnMedian[k]))+'</td></tr>';}).join('')+
+    '</tbody></table>'+note('experience')+'</section>';
+
+  // ---- what each employer chooses to publish ------------------------------
+  const salTot=A.rows.filter(r=>r.salary_lo!=null).length;
+  h+='<section><div class="shead"><h2>What each employer publishes</h2>'+
+    '<p>Employers disclose different things, so every measure here states its own denominator. '+
+    'A role missing a salary still counts everywhere else, because dropping it would bias volume, function mix and location toward the organisations that happen to publish pay. '+
+    'Pay medians are the one place a source is held out, and only when it publishes on fewer than '+PAY_GATE+'% of its roles.</p></div>'+
+    '<table><thead><tr><th class="l">Organisation</th><th>Roles</th><th>Publishes salary</th><th>Publishes posting date</th><th>States experience</th><th class="l">In pay medians</th></tr></thead><tbody>'+
+    cs.map(c=>{
+      const sal=c.sal.length, dt=c.dated, ex=c.exp.length;
+      return '<tr><td class="l">'+esc(c.name)+'</td><td>'+fmt(c.n)+'</td>'+
+        '<td>'+fmt(sal)+' <span class="muted">'+pct(sal,c.n)+'</span></td>'+
+        '<td>'+fmt(dt)+' <span class="muted">'+pct(dt,c.n)+'</span></td>'+
+        '<td>'+fmt(ex)+' <span class="muted">'+pct(ex,c.n)+'</span></td>'+
+        '<td class="l">'+(c.gate?'yes':'<span class="muted">held out, below '+PAY_GATE+'%</span>')+'</td></tr>';}).join('')+
+    '<tr><td class="l"><b>All</b></td><td><b>'+fmt(A.total)+'</b></td>'+
+    '<td><b>'+fmt(salTot)+' '+pct(salTot,A.total)+'</b></td>'+
+    '<td><b>'+fmt(A.dated)+' '+pct(A.dated,A.total)+'</b></td>'+
+    '<td><b>'+fmt(A.expVals.length)+' '+pct(A.expVals.length,A.total)+'</b></td><td></td></tr>'+
+    '</tbody></table></section>';
+
+  h+='<section><div class="shead"><h2>What these organisations are hiring for</h2>'+
+    '<p>All '+fmt(A.total)+' US roles by function, sorted by volume.</p></div>'+barChart(fnRank)+note('functions')+'</section>';
+
+  const mx=Math.max.apply(null,cs.reduce((acc,c)=>acc.concat(fnKeys.map(k=>c.kn[k]||0)),[]).concat([1]));
+  h+='<section><div class="shead"><h2>Who hires what</h2><p>Roles by organisation and function. Shade is relative to the largest cell.</p></div>'+
+    '<table><thead><tr><th>Organisation</th>'+fnKeys.map(k=>'<th>'+FN[k]+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+
+    cs.map(c=>'<tr><td>'+esc(c.name)+'</td>'+fnKeys.map(k=>'<td>'+heat(c.kn[k]||0,mx,COLOR[c.name]||'#0D0D0D')+'</td>').join('')+'<td><b>'+fmt(c.n)+'</b></td></tr>').join('')+
+    '<tr><td><b>All</b></td>'+fnKeys.map(k=>'<td><b>'+fmt(A.fnAll[k]||0)+'</b></td>').join('')+'<td><b>'+fmt(A.total)+'</b></td></tr></tbody></table>'+note('mix')+'</section>';
+
+  const gmx=Math.max.apply(null,cs.reduce((acc,c)=>acc.concat(STATES.map(s=>c.states[s]||0)),[]).concat([1]));
+  h+='<section><div class="shead"><h2>Where the roles are</h2>'+
+    '<p>A single role can be offered in several places at once, so these counts overlap by design and do not add up to the total.</p></div>'+
+    '<table><thead><tr><th>Organisation</th>'+STATES.map(s=>'<th>'+s+'</th>').join('')+'<th>Remote</th><th>Roles</th></tr></thead><tbody>'+
+    cs.map(c=>'<tr><td>'+esc(c.name)+'</td>'+STATES.map(s=>'<td>'+heat(c.states[s]||0,gmx,COLOR[c.name]||'#0D0D0D')+'</td>').join('')+'<td>'+fmt(c.remote)+'</td><td><b>'+fmt(c.n)+'</b></td></tr>').join('')+
+    '<tr><td><b>All</b></td>'+STATES.map(s=>'<td><b>'+fmt(A.geo[s])+'</b></td>').join('')+'<td><b>'+fmt(A.remote)+'</b></td><td><b>'+fmt(A.total)+'</b></td></tr></tbody></table>'+note('geography')+'</section>';
+
+  $(APP).innerHTML=h;
+  renderHero();
+
+  $('#method').textContent=
+    'Twice a week ERGOSCOPE reads each organisation’s own careers system directly and keeps the roles based in the United States. '+
+    'A role is counted once per organisation, using the employer’s own requisition ID. Pay is the midpoint of the band the employer publishes; where an employer publishes pay on fewer than '+PAY_GATE+'% of its roles, no median is shown rather than a misleading one. '+
+    'Years of experience is read from the requirements section of the posting, so preferred and nice-to-have lines do not inflate it. '+
+    'A role offering several locations is counted in each of them, so location counts overlap and deliberately add to more than the total. '+
+    'Roles are sorted into functions from their job title, with software engineering kept separate from hardware and datacentre work because they are different labour markets. '+
+    'Any median drawn from fewer than '+MIN_MEDIAN_N+' roles is withheld rather than shown.';
+
+  // Tab switching is the only listener render() owns. The panel container owns
+  // clicks (delegated in renderPanels) because its children are rebuilt on
+  // every filter change, and re-attaching per render stacked duplicate handlers
+  // that fired the drill-down n times on the nth selection.
+  const tabsEl=$('#tabs');
+  if(tabsEl) tabsEl.onclick=e=>{const t=e.target.closest('.tab'); if(!t)return;
+    activeTab=t.dataset.tab; renderTabs(); renderHero();};
+  window.ERGOSCOPE=A;
+}
+
+// ---------------------------------------------------------------------------
+// SELECTORS
+// Run and panel are chosen, not assumed. The panel list is driven by run_panel,
+// which records what a run ACTUALLY collected, so the page can never offer a
+// panel/run pair that was never gathered. Offering one would render every
+// company in that panel as zero, which reads exactly like nine companies that
+// vanished overnight, and is the failure the panel design exists to prevent.
+// ---------------------------------------------------------------------------
+// Company drill-down. Lifted out of render() so the delegated panel handler can
+// call it, and so it reads live state rather than an A captured at bind time.
+function drill(c){
+  const p=$('#drill'); if(!p) return;
+  p.innerHTML='<button class="close">close</button><h3 style="margin-top:0">'+esc(c.name)+'</h3>'+
+    '<div class="kv"><div><span>US roles</span><b>'+fmt(c.n)+'</b></div>'+
+    '<div><span>Median pay</span><b>'+pay(c.pay)+'</b></div>'+
+    '<div><span>Publishes pay</span><b>'+c.coverage.toFixed(1)+'%</b></div>'+
+    '<div><span>Median years</span><b>'+(c.expMedian==null?'—':c.expMedian)+'</b></div>'+
+    '<div><span>Remote</span><b>'+fmt(c.remote)+'</b></div></div>'+
+    '<table><thead><tr><th class="l">Function</th><th>Roles</th><th>Share</th></tr></thead><tbody>'+
+    Object.keys(c.kn).map(k=>[k,c.kn[k]]).sort((x,y)=>y[1]-x[1])
+      .map(e2=>'<tr><td class="l">'+(FN[e2[0]]||e2[0])+'</td><td>'+fmt(e2[1])+'</td><td>'+(100*e2[1]/c.n).toFixed(1)+'%</td></tr>').join('')+
+    '</tbody></table>';
+  p.classList.add('open');
+  p.querySelector('.close').onclick=()=>p.classList.remove('open');
+}
+
+let RAW=null;
+
+// ---------------------------------------------------------------------------
+// FILTERS
+// Pills carry their own state, so what is filtered is readable without opening
+// anything. The previous build hid run and panel inside select boxes: you could
+// not see that a second run existed, or that "all tiers" was showing one tier.
+// ---------------------------------------------------------------------------
+const NS='—';
+
+// ---------------------------------------------------------------------------
+// TABS AND PER-TAB FILTERS
+// Each tab owns its own filter state. Filtering Applied AI to 10+ years must
+// not silently narrow Frontier labs when you switch back: a filter set on one
+// scope and applied to another is the same failure as a finding rendered
+// against a panel it was not computed on.
+// ---------------------------------------------------------------------------
+const EXTRA_TABS=[['csai','CS vs AI'],['requirements','Requirements'],['eligibility','Eligibility']];
+const TABFILT={};
+const newFilters=()=>({exp:new Set(),fn:new Set(),deg:new Set(),loc:new Set(),co:new Set()});
+const filtersFor=t=>TABFILT[t]||(TABFILT[t]=newFilters());
+let SEL={runDate:null,tab:'overview',openMenu:null};
+let FILT=filtersFor('overview');
+
+const FACETS=[
+  {k:'co', label:'Company',   of:r=>r.company},
+  {k:'exp',label:'Experience',of:r=>r.exp_bucket||NS,order:['0-2','3-5','6-9','10+',NS]},
+  {k:'fn', label:'Function',  of:r=>r.function||NS},
+  {k:'deg',label:'Degree',    of:r=>r.degree_required||NS,order:['none','BS','MS','PHD',NS]},
+  {k:'loc',label:'Location',  of:r=>r.states||[],multi:true}
+];
+const FLBL={
+  co :v=>v,
+  exp:v=>v===NS?'Not stated':v+' years',
+  fn :v=>FN[v]||(v===NS?'Not stated':v),
+  deg:v=>({none:'No degree stated',BS:'Bachelor',MS:'Master',PHD:'PhD'}[v])||'Not stated',
+  loc:v=>v
+};
+const anyFilter=()=>FACETS.some(f=>FILT[f.k].size);
+
+// skip lets a facet count itself against the OTHER facets only, so a menu shows
+// what each option would add rather than only what is already selected.
+function matches(r,skip){
+  for(const f of FACETS){
+    if(f.k===skip) continue;
+    const sel=FILT[f.k]; if(!sel.size) continue;
+    const v=f.of(r);
+    if(f.multi){ if(!(v||[]).some(x=>sel.has(x))) return false; }
+    else if(!sel.has(v)) return false;
+  }
+  return true;
+}
+
+function facetValues(rows,f){
+  const n=new Map();
+  for(const r of rows){
+    if(!matches(r,f.k)) continue;
+    const v=f.of(r);
+    for(const x of (f.multi?(v||[]):[v])) n.set(x,(n.get(x)||0)+1);
+  }
+  let keys=[...n.keys()];
+  keys.sort(f.order?(a,b)=>f.order.indexOf(a)-f.order.indexOf(b):(a,b)=>n.get(b)-n.get(a));
+  return keys.map(k=>[k,n.get(k)]);
+}
+
+function tabScope(){
+  const gated=RAW.completeRuns&&RAW.completeRuns.length;
+  let rows=gated?RAW.rows.filter(r=>new Set(RAW.completeRuns).has(r.run_date)):RAW.rows;
+  const runs=[...new Set(rows.map(r=>r.run_date))].sort();
+  if(!runs.includes(SEL.runDate)) SEL.runDate=runs[runs.length-1];
+  rows=rows.filter(r=>r.run_date===SEL.runDate);
+  const m=RAW.P.byPanel[SEL.tab];
+  return m?rows.filter(r=>m.has(r.company)):rows;     // overview sees everything
+}
+
+function renderFilters(scope){
+  const runs=[...new Set(RAW.rows.map(r=>r.run_date))].sort().reverse();
+  let h='<button class="fpill" data-menu="run">Run <b>'+esc(SEL.runDate||'')+'</b><span class="car">▾</span></button>';
+  for(const f of FACETS){
+    const n=FILT[f.k].size;
+    h+='<button class="fpill'+(n?' on':'')+'" data-menu="'+f.k+'">'+f.label+
+       (n?' <span class="cnt">'+n+'</span>':'')+'<span class="car">▾</span></button>';
+  }
+  if(anyFilter()) h+='<button class="fclear">Clear all</button>';
+  $('#filters').innerHTML=h;
+
+  const shown=scope.filter(r=>matches(r));
+  $('#fsum').textContent=anyFilter()
+    ? fmt(shown.length)+' of '+fmt(scope.length)+' roles match · every figure below is computed on this filtered set'
+    : fmt(scope.length)+' roles in this tab';
+
+  // The menu is re-opened after each change. Rebuilding the bar destroyed it,
+  // so a single tick closed the menu and read as "the filter does nothing".
+  if(SEL.openMenu) openMenu(SEL.openMenu,scope);
+
+  $('#filters').onclick=e=>{
+    if(e.target.closest('.fclear')){ FACETS.forEach(f=>FILT[f.k].clear()); apply(); return; }
+    const pill=e.target.closest('.fpill'); if(!pill) return;
+    SEL.openMenu = SEL.openMenu===pill.dataset.menu ? null : pill.dataset.menu;
+    const cur=$('#filters').querySelector('.fmenu'); if(cur) cur.remove();
+    if(SEL.openMenu) openMenu(SEL.openMenu,scope);
+  };
+}
+
+function openMenu(key,scope){
+  const pill=$('#filters').querySelector('.fpill[data-menu="'+key+'"]'); if(!pill) return;
+  const old=$('#filters').querySelector('.fmenu'); if(old) old.remove();
+  const m=document.createElement('div');
+  m.className='fmenu'; m.dataset.for=key; m.style.left=pill.offsetLeft+'px';
+  if(key==='run'){
+    const runs=[...new Set(RAW.rows.map(r=>r.run_date))].sort().reverse();
+    m.innerHTML=runs.map(d=>'<label><input type="radio" name="run"'+(d===SEL.runDate?' checked':'')+
+      ' value="'+d+'">'+d+'<span class="n">'+fmt(RAW.rows.filter(r=>r.run_date===d).length)+'</span></label>').join('');
+    m.onchange=ev=>{SEL.runDate=ev.target.value; SEL.openMenu=null; apply();};
+  }else{
+    const f=FACETS.find(x=>x.k===key);
+    const vals=facetValues(scope,f);
+    m.innerHTML=vals.length?vals.map(([v,n])=>'<label><input type="checkbox" value="'+esc(v)+'"'+
+      (FILT[f.k].has(v)?' checked':'')+'>'+esc(FLBL[f.k](v))+'<span class="n">'+fmt(n)+'</span></label>').join('')
+      :'<div style="padding:8px;color:var(--faint);font-size:13px">Nothing to filter on here</div>';
+    m.onchange=ev=>{
+      const v=ev.target.value;
+      ev.target.checked?FILT[f.k].add(v):FILT[f.k].delete(v);
+      apply();                              // menu is restored by renderFilters
+    };
+  }
+  $('#filters').appendChild(m);
+}
+
+function renderTopTabs(){
+  const panels=panelsForRun(SEL.runDate);
+  const AV=RAW.avail||{};
+  // Scoped to the SELECTED run. Judging availability across all runs enabled
+  // the CS vs AI tab while 2026-08-05 was showing, and it rendered empty tables
+  // plus a conclusion drawn from zero rows.
+  const inRun=RAW.rows.filter(r=>r.run_date===SEL.runDate);
+  const has={csai:inRun.some(r=>r.cs_ai_mix!=null),
+             requirements:(AV.termRuns||[]).includes(SEL.runDate),
+             eligibility:(AV.role_holders|0)>0};
+  // A tab with data in a DIFFERENT run should say so rather than look broken.
+  RAW.elsewhere={};
+  for(const k of ['csai'])
+    RAW.elsewhere[k]=[...new Set(RAW.rows.filter(r=>r.cs_ai_mix!=null).map(r=>r.run_date))].sort();
+  const items=[['overview','Overview',true]]
+    .concat(panels.map(p=>[p.slug,p.name,true]))
+    .concat(EXTRA_TABS.map(([k,l])=>[k,l,!!has[k]]));
+  if(!items.some(i=>i[0]===SEL.tab&&i[2])) SEL.tab='overview';
+  $('#views').innerHTML=items.map(([k,l,ok])=>
+    '<button data-view="'+k+'"'+(k===SEL.tab?' class="on"':'')+(ok?'':' disabled')+
+    ' style="'+(ok?'':'opacity:.35;cursor:not-allowed')+'">'+esc(l)+(ok?'':' · no data')+'</button>').join('');
+  $('#views').onclick=e=>{const b=e.target.closest('button'); if(!b||b.disabled)return;
+    SEL.tab=b.dataset.view; FILT=filtersFor(SEL.tab); SEL.openMenu=null; apply();};
+}
+
+function panelsForRun(runDate){
+  const rp=RAW.P.runPanels.filter(x=>x.run_date===runDate&&x.status==='complete'&&x.n_roles>0);
+  const ok=new Set(rp.map(x=>x.panel_slug));
+  const list=RAW.P.panels.filter(p=>ok.size?ok.has(p.slug):(RAW.P.byPanel[p.slug]||new Set()).size);
+  return list.length?list:RAW.P.panels;
+}
+
+// Overview: the cross-tab read. Deliberately not filterable by the facets,
+// because its whole job is to compare tiers on the same basis.
+function renderOverview(){
+  const rows=tabScope();
+  const panels=panelsForRun(SEL.runDate);
+  const share=(sub,all)=>all?((100*sub/all).toFixed(1)+'%'):'—';
+  let h='<section><div class="shead"><h2>Where the doors are</h2><p>Every tier on the same basis, '+
+        'unfiltered on purpose: comparison is the point. Open a tier tab to filter inside it.</p></div>'+
+        '<table><thead><tr><th class="l">Tier</th><th>Roles</th><th>Orgs</th><th>Needs MS+</th>'+
+        '<th>Clearance</th><th>10+ years</th><th>of those, transferable</th></tr></thead><tbody>';
+  for(const p of panels){
+    const m=RAW.P.byPanel[p.slug]||new Set();
+    const r=rows.filter(x=>m.has(x.company));
+    if(!r.length) continue;
+    const deg=r.filter(x=>x.degree_required);
+    const ms=deg.filter(x=>x.degree_required==='MS'||x.degree_required==='PHD');
+    const cl=r.filter(x=>x.clearance_required===true);
+    const sen=r.filter(x=>x.exp_bucket==='10+');
+    const tr=sen.filter(x=>['CONSULTING_STRATEGY','DOMAIN','PRODUCT','CUSTOMER','LEADERSHIP'].includes(x.exp_domain));
+    h+='<tr><td class="l">'+esc(p.name)+'</td><td>'+fmt(r.length)+'</td>'+
+       '<td>'+new Set(r.map(x=>x.company)).size+'</td>'+
+       '<td>'+share(ms.length,deg.length)+'</td><td>'+share(cl.length,r.length)+'</td>'+
+       '<td>'+fmt(sen.length)+'</td><td>'+share(tr.length,sen.length)+'</td></tr>';
+  }
+  h+='</tbody></table><p class="muted" style="font-size:12.5px;margin-top:14px">'+
+     'Needs MS+ is computed only on roles that state a degree requirement. Transferable means the years '+
+     'asked for are in consulting, domain, product, customer or leadership work rather than engineering '+
+     'or research, so 15 years outside engineering counts as the qualification.</p></section>';
+  $('#panels').innerHTML=h;
+}
+
+// ---------------------------------------------------------------------------
+// CS VERSUS AI, and the no-degree cluster.
+//
+// The degree LABEL is not measurable: postings say "Computer Science or a
+// related technical field" and almost never name AI. So the two masters are
+// separated by what a role requires you to be able to DO.
+// ---------------------------------------------------------------------------
+const MIXES=['CS_ONLY','AI_ONLY','BOTH','NEITHER'];
+const GATES=['STATED','OPEN','ASSUMED','SUPPRESSED','UNKNOWN','NOT_APPLICABLE'];
+const TRANSFERABLE_DOMAINS=['CONSULTING_STRATEGY','DOMAIN','PRODUCT','CUSTOMER','LEADERSHIP'];
+
+// Companies that publish no description text (Google AI) have null on every
+// text-derived field. Counting them would report a source limitation as a
+// finding about employers: frontier NEITHER jumps 52.4% to 61.3% on nothing.
+function textPublishers(rows){
+  const tot={}, txt={};
+  for(const r of rows){ tot[r.company]=(tot[r.company]||0)+1;
+    if(r.cs_ai_mix!=null) txt[r.company]=(txt[r.company]||0)+1; }
+  return new Set(Object.keys(tot).filter(c=>(txt[c]||0)/tot[c] > 0.5));
+}
+
+function renderCsAi(scope){
+  const pub=textPublishers(scope);
+  const rows=scope.filter(r=>pub.has(r.company)&&matches(r)&&r.cs_ai_mix!=null);
+  const excluded=[...new Set(scope.map(r=>r.company))].filter(c=>!pub.has(c));
+  const pc=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
+  const mean=(l)=>l.length?(l.reduce((a,b)=>a+b,0)/l.length).toFixed(2):'—';
+
+  const cut=(label,sub)=>{
+    if(!sub.length) return '';
+    const m=k=>sub.filter(r=>r.cs_ai_mix===k).length;
+    return '<tr><td class="l">'+esc(label)+'</td><td>'+fmt(sub.length)+'</td>'+
+      MIXES.map(k=>'<td>'+pc(m(k),sub.length)+'</td>').join('')+
+      '<td>'+mean(sub.map(r=>r.cs_core_score||0))+'</td>'+
+      '<td>'+mean(sub.map(r=>r.ai_spec_score||0))+'</td></tr>';
+  };
+
+  if(!rows.length){
+    const other=(RAW.elsewhere&&RAW.elsewhere.csai||[]).filter(d=>d!==SEL.runDate);
+    $('#panels').innerHTML='<div class="err"><b>No capability data in run '+esc(SEL.runDate)+'.</b> '+
+      'The CS and AI depth scores were added on 2026-08-06, so earlier runs carry null on every one of '+
+      'these fields. That is a collection fact, not a finding about these roles.'+
+      (other.length?' Switch the Run filter to <b>'+esc(other[other.length-1])+'</b> to see it.':'')+
+      '</div>';
+    return;
+  }
+
+  let h='<section><div class="shead"><h2>Which depth is being asked for</h2>'+
+    '<p>Scored from the requirements section only, so company copy about building AI cannot count as an '+
+    'AI requirement. The question a masters answers is not what the qualification is called but what it '+
+    'lets you do, so this measures capability rather than label.</p></div>'+
+    '<table><thead><tr><th class="l">Cut</th><th>Roles</th>'+
+    MIXES.map(k=>'<th>'+k.replace('_',' ').toLowerCase()+'</th>').join('')+
+    '<th>mean CS</th><th>mean AI</th></tr></thead><tbody>';
+
+  for(const p of panelsForRun(SEL.runDate)){
+    const m=RAW.P.byPanel[p.slug]||new Set();
+    h+=cut(p.name,rows.filter(r=>m.has(r.company)));
+  }
+  h+='<tr><td colspan="8" style="padding-top:14px"></td></tr>';
+  for(const b of ['FDE','APPLIED','AIPM','RESENG'])
+    h+=cut(b+' roles',rows.filter(r=>r.bridge_role===b));
+  h+='</tbody></table>';
+
+  // The co-occurrence test: does AI ever travel alone?
+  const both=rows.filter(r=>r.cs_ai_mix==='BOTH').length,
+        aio =rows.filter(r=>r.cs_ai_mix==='AI_ONLY').length,
+        cso =rows.filter(r=>r.cs_ai_mix==='CS_ONLY').length;
+  h+= (both+aio+cso===0)
+   ? '<div class="note"><b>Does AI ever travel alone?</b> No role in this selection states a technical '+
+     'requirement of either kind, so the question cannot be answered from it. Widen the filters or pick a '+
+     'run that carries capability scores.</div>'
+   : '<div class="note"><b>Does AI ever travel alone?</b> '+
+     fmt(both)+' roles want both, '+fmt(aio)+' want AI without CS, '+fmt(cso)+' want CS without AI. '+
+     (both>=aio
+       ? 'AI requirements arrive <b>with</b> systems requirements more often than instead of them, so an AI specialisation reads as additive to a CS base rather than a substitute for one.'
+       : 'AI requirements more often arrive <b>without</b> systems requirements, which would make this a genuine fork rather than a specialisation.')+
+     '</div>';
+
+  // Seniority interaction: which depth does experience buy?
+  h+='<section><div class="shead"><h3>Which depth rises with the years asked for</h3>'+
+     '<p>If AI depth concentrates in junior bands, an AI specialisation buys entry to a queue rather than '+
+     'standing in a senior one.</p></div><table><thead><tr><th class="l">Years asked</th><th>Roles</th>'+
+     '<th>mean CS</th><th>mean AI</th><th>deep AI</th></tr></thead><tbody>';
+  for(const b of ['0-2','3-5','6-9','10+']){
+    const sub=rows.filter(r=>r.exp_bucket===b); if(!sub.length) continue;
+    h+='<tr><td class="l">'+b+'</td><td>'+fmt(sub.length)+'</td><td>'+mean(sub.map(r=>r.cs_core_score||0))+
+       '</td><td>'+mean(sub.map(r=>r.ai_spec_score||0))+'</td><td>'+
+       pc(sub.filter(r=>(r.ai_spec_score||0)>=3).length,sub.length)+'</td></tr>';
+  }
+  h+='</tbody></table></section>';
+
+  // The no-degree cluster, scored conservatively.
+  const gateRows=scope.filter(r=>matches(r)&&r.degree_gate);
+  h+='<section><div class="shead"><h2>What the silence means</h2>'+
+     '<p>Most postings state no degree floor, and reading that as an open door is the most reassuring and '+
+     'most wrong conclusion available. Silence is at least four different things. This classification is '+
+     'deliberately conservative: ambiguity resolves to assumed, and unknown is a real bucket rather than a '+
+     'rounding destination, because overstating the open share inflates the surface a two-year decision '+
+     'rests on.</p></div><table><thead><tr><th class="l">Cut</th><th>Roles</th>'+
+     GATES.map(g=>'<th>'+g.toLowerCase().replace('_',' ')+'</th>').join('')+'</tr></thead><tbody>';
+  const gcut=(label,sub)=>sub.length?'<tr><td class="l">'+esc(label)+'</td><td>'+fmt(sub.length)+'</td>'+
+    GATES.map(g=>'<td>'+pc(sub.filter(r=>r.degree_gate===g).length,sub.length)+'</td>').join('')+'</tr>':'';
+  h+=gcut('All roles',gateRows);
+  for(const p of panelsForRun(SEL.runDate)){
+    const m=RAW.P.byPanel[p.slug]||new Set();
+    h+=gcut(p.name,gateRows.filter(r=>m.has(r.company)));
+  }
+  for(const b of ['FDE','APPLIED','AIPM'])
+    h+=gcut(b+' roles',gateRows.filter(r=>r.bridge_role===b));
+  h+='</tbody></table>';
+
+  const unk=gateRows.filter(r=>r.degree_gate==='UNKNOWN').length;
+  const fde=gateRows.filter(r=>r.bridge_role==='FDE');
+  h+='<div class="note"><b>'+fmt(unk)+' roles ('+pc(unk,gateRows.length)+') are unknown.</b> '+
+     'We cannot tell whether a degree gates them'+
+     (fde.length?', and that rises to '+pc(fde.filter(r=>r.degree_gate==='UNKNOWN').length,fde.length)+
+      ' for forward deployed roles, the family this index exists to price':'')+
+     '. That is a limit of what job postings say, not a result.</div>';
+
+  if(excluded.length) h+='<p class="muted" style="font-size:12.5px;margin-top:18px">Excluded from the '+
+     'capability tables: '+excluded.map(esc).join(', ')+'. '+plural(excluded.length,'It publishes','They publish')+
+     ' no description text, so every text-derived field is null by source. Counting '+
+     plural(excluded.length,'it','them')+' would report a source limitation as a finding about employers.</p>';
+  h+='</section>';
+  $('#panels').innerHTML=h;
+}
+
+function readHash(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,''));
+  // Only honour a remembered run if it still exists. Otherwise the newest run
+  // wins, so a new collection is what you see by default.
+  if(h.get('run')) SEL.runDate=h.get('run');
+  if(h.get('tab')) SEL.tab=h.get('tab');
+  FILT=filtersFor(SEL.tab);
+  for(const f of FACETS) if(h.get(f.k)) h.get(f.k).split(',').forEach(v=>FILT[f.k].add(v));
+}
+function writeHash(){
+  const h=new URLSearchParams();
+  if(SEL.runDate) h.set('run',SEL.runDate);
+  if(SEL.tab)     h.set('tab',SEL.tab);
+  for(const f of FACETS) if(FILT[f.k].size) h.set(f.k,[...FILT[f.k]].join(','));
+  history.replaceState(null,'','#'+h.toString());
+}
+
+function apply(){
+  renderTopTabs();
+  const scope=tabScope();
+  renderFilters(scope);
+  writeHash();
+  $('#subline').textContent=''; $('#stamp').innerHTML='';
+
+  if(SEL.tab==='overview'){ renderOverview(); return; }
+  if(SEL.tab==='csai'){ renderCsAi(scope); return; }
+  if(SEL.tab==='requirements'||SEL.tab==='eligibility'){
+    $('#panels').innerHTML='<div class="err">Not built yet.</div>'; return;
+  }
+
+  $('#panels').innerHTML='<div class="tabs" id="tabs"></div><div id="app"></div>';
+  $('#panels').onclick=e=>{
+    const bar=e.target.closest('.bar.clickable'); if(!bar)return;
+    const c=(window.ERGOSCOPE||{companies:{}}).companies[bar.dataset.key]; if(c) drill(c);
+  };
+  const m=RAW.P.byPanel[SEL.tab]||new Set();
+  const A=aggregate(RAW.rows.filter(r=>m.has(r.company)&&matches(r)),RAW.findings,RAW.completeRuns,
+                    {runDate:SEL.runDate,panel:SEL.tab},RAW.P);
+  if(!A.total){
+    $('#panels').innerHTML='<div class="err">No roles match these filters in this tab. '+
+      'That is a filter result, not a finding about these organisations.</div>';
+    window.ERGOSCOPE=A; return;
+  }
+  render(A,'#app');
+  window.ERGOSCOPE=A;
+}
+
+Promise.all([fetchAll(),fetchFindings(),fetchCompleteRuns(),fetchPanels(),fetchAvailability()])
+  .then(([rows,findings,completeRuns,P,avail])=>{
+    if(!rows.length) throw new Error('no rows');
+    RAW={rows,findings,completeRuns,P,avail};
+    readHash();
+    apply();
+    if(!window.ERGOSCOPE||!window.ERGOSCOPE.total) throw new Error('no completed run to show yet');
+  })
+  .catch(e=>{$('#app').innerHTML='<div class="err">Could not load the index. '+esc(e.message)+'</div>';});
+</script>
+</body>
+</html>
